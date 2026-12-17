@@ -3,7 +3,8 @@
 # requires-python = ">=3.15"
 # dependencies = []
 # ///
-# Test runner of Ombre's block explorer, version 1. Standard library only.
+# Test runner of Ombre's block explorer, version 2. Standard library only.
+# Version 2 adds the commit 4.2 check.
 # Its runner, start lines, logs and hang detection are those of Ombre's own tests/ombre/run-tests.py.
 #
 # Runs the explorer's checks from its source folder. Before every test it prints one start line,
@@ -40,7 +41,7 @@ LOGS = Path("build/logs")
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")             # colour codes in the programs' log lines
 WIDTH = 100                                         # longest start line
 CHECKS_FOLDER = "tests/ombre"                       # the checks, beside this runner
-CHECKS = ("commit-4.1-check.py",)                   # newest first
+CHECKS = ("commit-4.2-check.py", "commit-4.1-check.py")     # newest first
 CHAIN_BUILDER = f"{CHECKS_FOLDER}/ombre_testnet.py"
 PASSED = ("PASS", "SKIP")
 

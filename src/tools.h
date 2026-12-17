@@ -7,8 +7,10 @@
 
 #define PATH_SEPARARTOR '/'
 
+// Ombre: one coin is COIN atomic units (cryptonote_config.h). For display only: a double carries
+// about 16 significant digits, so amounts are printed with xmr_amount_to_str, which is exact.
 #define XMR_AMOUNT(value) \
-    static_cast<double>(value) / 1e12
+    (static_cast<double>(value) / static_cast<double>(COIN))
 
 #define REMOVE_HASH_BRAKETS(a_hash) \
     a_hash.substr(1, a_hash.size()-2)
@@ -16,6 +18,7 @@
 
 
 #include "monero_headers.h"
+#include "amounts.h"
 
 #include "../ext/fmt/ostream.h"
 #include "../ext/fmt/format.h"
@@ -228,7 +231,7 @@ get_payment_id(const transaction& tx,
 inline double
 get_xmr(uint64_t core_amount)
 {
-    return  static_cast<double>(core_amount) / 1e12;
+    return  static_cast<double>(core_amount) / static_cast<double>(COIN);
 }
 
 array<size_t, 5>
@@ -275,27 +278,19 @@ decrypt(const std::string &ciphertext,
 public_key
 get_tx_pub_key_from_received_outs(const transaction &tx);
 
+// Ombre: printed exactly (amounts.h), with the decimal places of the format but at most the coin's
+// CRYPTONOTE_DISPLAY_DECIMAL_POINT (9).
 static
 string
 xmr_amount_to_str(const uint64_t& xmr_amount,
-                  string _format="{:0.12f}",
+                  string _format="{:0.9f}",
                   bool zero_to_question_mark=true)
 {
-    string amount_str = "?";
+    if (zero_to_question_mark && xmr_amount == 0)
+        return "?";
 
-    if (!zero_to_question_mark)
-    {
-        amount_str = fmt::format(_format, XMR_AMOUNT(xmr_amount));
-    }
-    else
-    {
-        if (xmr_amount > 0 && zero_to_question_mark == true)
-        {
-            amount_str = fmt::format(_format, XMR_AMOUNT(xmr_amount));
-        }
-    }
-
-    return amount_str;
+    return exact_amount_to_str(xmr_amount, CRYPTONOTE_DISPLAY_DECIMAL_POINT,
+                               decimals_in_format(_format, CRYPTONOTE_DISPLAY_DECIMAL_POINT));
 }
 
 bool

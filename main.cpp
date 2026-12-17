@@ -131,6 +131,15 @@ main(int ac, const char* av[])
         enable_randomx = false;
     }
 
+    // Ombre: these two read Monero's older key image (version 2) and output (version 3) export
+    // files. Ombre's wallet writes newer versions (3 and 4), which they cannot read.
+    if (enable_key_image_checker || enable_output_key_checker) {
+        cout << "The key image and output key checkers cannot read the export files of "
+                "Ombre's wallet; they stay disabled." << endl;
+        enable_key_image_checker = false;
+        enable_output_key_checker = false;
+    }
+
     // set  monero log output level
     uint32_t log_level = 0;
     mlog_configure("", true);
@@ -240,11 +249,11 @@ main(int ac, const char* av[])
 
     string daemon_url {*daemon_url_opt};
 
-    if (testnet && daemon_url == "127.0.0.1:18081")
-        daemon_url = "127.0.0.1:28081";
-    if (stagenet && daemon_url == "127.0.0.1:18081")
-        daemon_url = "127.0.0.1:38081";
-        
+    // Ombre: by default, the daemon's RPC port of the chosen network (cryptonote_config.h)
+    if (daemon_url.empty())
+        daemon_url = "127.0.0.1:"
+                     + std::to_string(cryptonote::get_config(nettype).RPC_DEFAULT_PORT);
+
     uint64_t mempool_info_timeout {5000};
 
     try
@@ -485,7 +494,7 @@ main(int ac, const char* av[])
             || post_body.count("viewkey") == 0
             || post_body.count("tx_hash") == 0)
         {
-            return string("xmr address, viewkey or tx hash not provided");
+            return string("address, viewkey or tx hash not provided");
         }
 
         string tx_hash     = remove_bad_chars(post_body["tx_hash"]);
@@ -522,7 +531,7 @@ main(int ac, const char* av[])
                 || post_body.count("txprvkey") == 0
                 || post_body.count("txhash") == 0)
             {
-                return string("xmr address, tx private key or "
+                return string("address, tx private key or "
                                       "tx hash not provided");
             }
 

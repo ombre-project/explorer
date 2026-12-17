@@ -6,6 +6,7 @@ set(SOURCE_HEADERS
         MicroCore.h
 		tools.h
 		monero_headers.h
+		amounts.h
 		CurrentBlockchainStatus.h)
 
 set(SOURCE_FILES

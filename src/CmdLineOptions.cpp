@@ -44,11 +44,11 @@ namespace xmreg
                 ("enable-autorefresh-option", value<bool>()->default_value(false)->implicit_value(true),
                  "enable users to have the index page on autorefresh")
                 ("enable-emission-monitor", value<bool>()->default_value(false)->implicit_value(true),
-                 "enable Monero total emission monitoring thread")
+                 "enable Ombre total emission monitoring thread")
                 ("port,p", value<string>()->default_value("8081"),
                  "default explorer port")
-                ("bindaddr,x", value<string>()->default_value("0.0.0.0"),
-                 "default bind address for the explorer")
+                ("bindaddr,x", value<string>()->default_value("127.0.0.1"),
+                 "default bind address for the explorer (0.0.0.0 for all addresses)")
                 ("testnet-url", value<string>()->default_value(""),
                  "you can specify testnet url, if you run it on mainnet or stagenet. link will show on front page to testnet explorer")
                 ("stagenet-url", value<string>()->default_value(""),
@@ -64,15 +64,15 @@ namespace xmreg
                 ("concurrency,c", value<size_t>()->default_value(0),
                  "number of threads handling http queries. Default is 0 which means it is based you on the cpu")
                 ("bc-path,b", value<string>(),
-                 "path to lmdb folder of the blockchain, e.g., ~/.bitmonero/lmdb")
+                 "path to lmdb folder of the blockchain, e.g., ~/.ombre/lmdb")
                 ("ssl-crt-file", value<string>(),
                  "path to crt file for ssl (https) functionality")
                 ("ssl-key-file", value<string>(),
                  "path to key file for ssl (https) functionality")
                 ("daemon-login", value<string>(),
                  "Specify username[:password] for daemon RPC client")
-                ("daemon-url,d", value<string>()->default_value("127.0.0.1:18081"),
-                 "Monero daemon url")
+                ("daemon-url,d", value<string>()->default_value(""),
+                 "Ombre daemon url (default: 127.0.0.1 and the network's RPC port)")
                 ("enable-mixin-guess", value<bool>()->default_value(false)->implicit_value(true),
                  "enable guessing real outputs in key images based on viewkey");
 

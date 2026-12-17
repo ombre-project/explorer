@@ -1930,6 +1930,22 @@ show_ringmemberstx_jsonhex(string const& tx_hash_str)
     return tx_json;
 }
 
+// Ombre: whether a transaction is the miner transaction of block OMBRE_CLAIMS_BLOCK_HEIGHT (1), which pays
+// the old chain's balances: one output for each claim, thousands of them.
+bool
+is_claims_transaction(const crypto::hash& tx_hash)
+{
+    if (core_storage->get_current_blockchain_height() <= OMBRE_CLAIMS_BLOCK_HEIGHT)
+        return false;
+
+    block claims_blk;
+
+    if (!mcore->get_block_by_height(OMBRE_CLAIMS_BLOCK_HEIGHT, claims_blk))
+        return false;
+
+    return get_transaction_hash(claims_blk.miner_tx) == tx_hash;
+}
+
 string
 show_my_outputs(string tx_hash_str,
                 string xmr_address_str,
@@ -1954,7 +1970,7 @@ show_my_outputs(string tx_hash_str,
 
     if (xmr_address_str.empty())
     {
-        return string("Monero address not provided!");
+        return string("Ombre address not provided!");
     }
 
     if (viewkey_str.empty())
@@ -1980,7 +1996,7 @@ show_my_outputs(string tx_hash_str,
     if (!xmreg::parse_str_address(xmr_address_str,  address_info, nettype))
     {
         cerr << "Cant parse string address: " << xmr_address_str << endl;
-        return string("Cant parse xmr address: " + xmr_address_str);
+        return string("Cant parse Ombre address: " + xmr_address_str);
     }
 
     // parse string representing given private key
@@ -2096,7 +2112,8 @@ show_my_outputs(string tx_hash_str,
 
     // Bound per-request CPU (F5): a single crafted tx must not buy seconds
     // of key derivations + DB lookups, even if it fits the POST body cap.
-    if (tx.vout.size() > MAX_TX_VOUT_LOOKUP)
+    // Ombre: except the claims, where each claimant checks an output with a view key.
+    if (tx.vout.size() > MAX_TX_VOUT_LOOKUP && !is_claims_transaction(tx_hash))
         return string("Transaction has too many outputs to check");
     if (tx.vin.size() > MAX_TX_VIN_LOOKUP)
         return string("Transaction has too many inputs to check");
@@ -2171,7 +2188,7 @@ show_my_outputs(string tx_hash_str,
             {"blk_height"           , tx_blk_height_str},
             {"tx_size"              , fmt::format("{:0.4f}",
                                                   static_cast<double>(txd.size) / 1024.0)},
-            {"tx_fee"               , xmreg::xmr_amount_to_str(txd.fee, "{:0.12f}", true)},
+            {"tx_fee"               , xmreg::xmr_amount_to_str(txd.fee, "{:0.9f}", true)},
             {"blk_timestamp"        , blk_timestamp},
             {"delta_time"           , age.first},
             {"outputs_no"           , static_cast<uint64_t>(txd.output_pub_keys.size())},
@@ -2767,7 +2784,7 @@ show_my_outputs(string tx_hash_str,
         context["show_inputs"]   = show_key_images;
         context["inputs_no"]     = static_cast<uint64_t>(inputs.size());
         context["sum_mixin_xmr"] = xmreg::xmr_amount_to_str(
-                sum_mixin_xmr, "{:0.12f}", false);
+                sum_mixin_xmr, "{:0.9f}", false);
 
 
         uint64_t possible_spending  {0};
@@ -2800,7 +2817,7 @@ show_my_outputs(string tx_hash_str,
         }
 
         context["possible_spending"] = xmreg::xmr_amount_to_str(
-                possible_spending, "{:0.12f}", false);
+                possible_spending, "{:0.9f}", false);
 
     } // if (enable_mixin_guess)
 
@@ -4298,14 +4315,24 @@ search(string search_text)
         // parse string representing given monero address
         address_parse_info address_info;
 
-        cryptonote::network_type nettype_addr {cryptonote::network_type::MAINNET};
+        // Ombre: the network is the one whose prefixes (cryptonote_config.h) parse the address, this
+        // explorer's own first. Upstream guessed it from the first letters of Monero's addresses.
+        cryptonote::network_type nettype_addr {nettype};
 
-        if (search_text[0] == '9' || search_text[0] == 'A' || search_text[0] == 'B')
-            nettype_addr = cryptonote::network_type::TESTNET;
-        if (search_text[0] == '5' || search_text[0] == '7')
-            nettype_addr = cryptonote::network_type::STAGENET;
+        bool parsed = get_account_address_from_str(address_info, nettype_addr, search_text);
 
-        if (!xmreg::parse_str_address(search_text, address_info, nettype_addr))
+        for (const auto nt : {cryptonote::network_type::MAINNET,
+                              cryptonote::network_type::TESTNET,
+                              cryptonote::network_type::STAGENET})
+        {
+            if (parsed || nt == nettype)
+                continue;
+
+            nettype_addr = nt;
+            parsed = get_account_address_from_str(address_info, nettype_addr, search_text);
+        }
+
+        if (!parsed)
         {
             cerr << "Cant parse string address: " << search_text << endl;
             return string("Cant parse address (probably incorrect format): ")
@@ -5497,7 +5524,7 @@ json_outputs(string tx_hash_str,
     if (address_str.empty())
     {
         j_response["status"]  = "error";
-        j_response["message"] = "Monero address not provided";
+        j_response["message"] = "Ombre address not provided";
         return j_response;
     }
 
@@ -5534,7 +5561,7 @@ json_outputs(string tx_hash_str,
     if (!xmreg::parse_str_address(address_str,  address_info, nettype))
     {
         j_response["status"]  = "error";
-        j_response["message"] = "Cant parse monero address: " + address_str;
+        j_response["message"] = "Cant parse Ombre address: " + address_str;
         return j_response;
 
     }
@@ -5769,7 +5796,7 @@ json_outputsblocks(string startblock,
     if (address_str.empty())
     {
         j_response["status"]  = "error";
-        j_response["message"] = "Monero address not provided";
+        j_response["message"] = "Ombre address not provided";
         return j_response;
     }
 
@@ -5786,7 +5813,7 @@ json_outputsblocks(string startblock,
     if (!xmreg::parse_str_address(address_str, address_info, nettype))
     {
         j_response["status"]  = "error";
-        j_response["message"] = "Cant parse monero address: " + address_str;
+        j_response["message"] = "Cant parse Ombre address: " + address_str;
         return j_response;
 
     }
@@ -5925,7 +5952,7 @@ json_networkinfo()
     if (!get_monero_network_info(j_info))
     {
         j_response["status"]  = "error";
-        j_response["message"] = "Cant get monero network info";
+        j_response["message"] = "Cant get Ombre network info";
     //    return j_response;
     }
 
@@ -6414,9 +6441,9 @@ construct_tx_context(transaction tx, uint16_t with_ring_signatures = 0)
             {"blk_height"            , tx_blk_height_str},
             {"tx_blk_height"         , tx_blk_height},
             {"tx_size"               , fmt::format("{:0.4f}", tx_size)},
-            {"tx_fee"                , xmreg::xmr_amount_to_str(txd.fee, "{:0.12f}", false)},
+            {"tx_fee"                , xmreg::xmr_amount_to_str(txd.fee, "{:0.9f}", false)},
             {"tx_fee_micro"          , xmreg::xmr_amount_to_str(txd.fee*1e6, "{:0.4f}", false)},
-            {"payed_for_kB"          , fmt::format("{:0.12f}", payed_for_kB)},
+            {"payed_for_kB"          , fmt::format("{:0.9f}", payed_for_kB)},
             {"tx_version"            , static_cast<uint64_t>(txd.version)},
             {"blk_timestamp"         , blk_timestamp},
             {"blk_timestamp_uint"    , blk.timestamp},

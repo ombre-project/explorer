@@ -62,7 +62,9 @@ CurrentBlockchainStatus::start_monitor_blockchain_thread()
 
                        save_current_emission_amount();
 
-                       if (current_emission.blk_no < current_height - blockchain_chunk_size)
+                       // Ombre: no subtraction, which wrapped round below height 10000 (a young
+                       // chain) and made this loop save and print every second
+                       if (current_emission.blk_no + blockchain_chunk_size < current_height)
                        {
                            // while we scan the blockchain from scrach, every 10000
                            // blocks take 1 second break
