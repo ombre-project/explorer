@@ -120,9 +120,11 @@ MempoolStatus::read_mempool()
     std::vector<spent_key_image_info> pool_key_image_info;
 
     // get txpool from lmdb database instead of rpc call
+    // true: with receive times. Without them, Ombre's (Monero v0.18's) pool gives 0 for each.
     if (!mcore->get_mempool().get_transactions_and_spent_keys_info(
                 mempool_tx_info,
-                pool_key_image_info))
+                pool_key_image_info,
+                true))
     {
         cerr << "Getting mempool failed " << endl;
         return false;

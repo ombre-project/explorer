@@ -25,14 +25,10 @@
 
 #include "cryptonote_core/tx_pool.h"
 #include "cryptonote_core/blockchain.h"
-#include "cryptonote_core/blockchain_and_pool.h"
 #include "blockchain_db/lmdb/db_lmdb.h"
 #include "device/device_default.hpp"
 
 #include "wallet/wallet2.h"
-
-#include "wallet/wallet2_basic/wallet2_boost_serialization.h"
-#include "wallet/wallet2_basic/wallet2_serialization.h"
 
 #include "serialization/binary_utils.h"
 #include "serialization/binary_archive.h"

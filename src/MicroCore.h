@@ -28,9 +28,9 @@ namespace xmreg
 
         string blockchain_path;
 
-        BlockchainAndPool m_bap;
-        tx_memory_pool& m_mempool;
-        Blockchain& m_blockchain_storage;
+        // Ombre (Monero v0.18): the pool and the chain refer to each other, as in v0.18's core.
+        tx_memory_pool m_mempool;
+        Blockchain m_blockchain_storage;
 
         hw::device* m_device;
 
